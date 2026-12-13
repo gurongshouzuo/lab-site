@@ -144,6 +144,127 @@ td{font-family:ui-monospace,Menlo,monospace}
 footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--mut);font-size:14px}
 footer .wrap{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
 @media(max-width:560px){.search{margin-left:0;max-width:none}.hero{padding-top:26px}.logo small{font-size:10px;letter-spacing:.1em}.logo b{font-size:17px}}
+/* ===== 全设备适配 + 体验优化（电脑 / iPad / 手机） ===== */
+:root{--header-h:66px}
+html,body{overflow-x:clip}
+body{-webkit-tap-highlight-color:transparent}
+button,input{touch-action:manipulation}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+/* header: 单行不换行，长邮箱省略 */
+.hbar{flex-wrap:nowrap;padding-left:18px;padding-right:18px}
+.logo{min-width:0}
+.logo b{white-space:nowrap}
+.userchip{min-width:0}
+#userName{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* hero: 紧凑，分类搜索进第一屏 */
+.hero{padding:20px 0 0;display:grid;grid-template-areas:"t s" "p s";grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-items:center}
+.hero h1{grid-area:t;font-size:clamp(26px,4.2vw,40px);margin:0 0 6px}
+.hero p{grid-area:p;margin:0;font-size:15px}
+.stats{grid-area:s;margin:0;justify-content:flex-end}
+.stat{padding:6px 13px}
+.stat b{font-size:17px}
+/* toolbar: 吸顶全宽，滚动时分类搜索始终可达 */
+.toolbar{position:sticky;top:var(--header-h);z-index:30;width:100vw;
+  margin:14px 0 16px calc(50% - 50vw);
+  padding:10px max(18px,calc(50vw - 572px));
+  background:rgba(10,28,56,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.tab{min-height:40px;padding:6px 15px}
+.tab .cnt{font-family:ui-monospace,Menlo,monospace;font-size:12px;opacity:.62;margin-left:6px}
+.search input{font-size:16px;min-height:44px}
+.rcount{color:var(--mut);font-size:13px;white-space:nowrap}
+.empty button{margin-top:14px;background:transparent;border:1px solid var(--gold);color:var(--gold2);border-radius:999px;padding:6px 20px}
+/* 卡片网格: 窄屏不溢出 */
+.grid{grid-template-columns:repeat(auto-fill,minmax(min(258px,100%),1fr));gap:14px}
+/* 实验台: 控件面板吸顶（桌面/iPad），滑杆大触控区 */
+.stage .panel{position:sticky;top:calc(var(--header-h) + 12px)}
+.ctrl input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:44px;cursor:pointer}
+.ctrl input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#d9c9a3}
+.ctrl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+  background:var(--gold);border:3px solid #fffdf6;box-shadow:0 2px 8px rgba(60,45,10,.4);margin-top:-10px}
+.ctrl input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#d9c9a3}
+.ctrl input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--gold);border:3px solid #fffdf6}
+.ro b{word-break:break-word}
+/* 弹窗: 防 iOS 缩放，大按钮 */
+.modal{width:min(400px,100%);max-height:92dvh}
+.modal input{font-size:16px;min-height:48px}
+.mbtn{min-height:48px}
+/* iPad（竖屏/横屏） */
+@media(min-width:701px) and (max-width:1024px){
+  .wrap{padding:0 20px}
+  .stage{grid-template-columns:minmax(0,1.55fr) minmax(248px,.95fr)}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(232px,1fr))}
+  .bbtn{min-height:44px}
+}
+@media(max-width:860px){.notes{grid-template-columns:1fr 1fr}}
+/* 手机 + 小平板竖屏: 画布吸顶，边看边调参数 */
+@media(max-width:700px){
+  .stage{display:block}
+  .bench{position:sticky;top:calc(var(--header-h) + 6px);z-index:25;box-shadow:0 14px 30px rgba(0,0,0,.4)}
+  .stage .panel{position:static;margin-top:14px}
+  .notes{grid-template-columns:1fr}
+  .benchbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .bbtn{min-height:44px;padding:6px 8px}
+  .hero{grid-template-areas:"t" "p" "s";grid-template-columns:1fr}
+  .stats{justify-content:flex-start;margin-top:10px}
+}
+/* 手机 */
+@media(max-width:560px){
+  .wrap{padding:0 14px}
+  .hbar{gap:8px;padding:8px 14px}
+  .logo-mark{width:38px;height:34px}
+  .logo-mark img{width:30px}
+  .logo b{font-size:16px}
+  .logo small{display:none}
+  .hbtn{padding:5px 10px;font-size:13px;min-height:36px;white-space:nowrap}
+  .userchip{gap:6px}
+  .userchip .ava{width:26px;height:26px;font-size:13px}
+  #userName{max-width:56px;font-size:13px}
+  .userchip .hbtn{padding:5px 8px;font-size:12.5px}
+  .hero{padding-top:14px}
+  .hero h1{font-size:25px}
+  .hero p{font-size:14px;line-height:1.55}
+  .stats{gap:6px}
+  .stat{padding:5px 10px}
+  .stat b{font-size:15px}
+  .stat span{font-size:12px}
+  .toolbar{padding:8px 14px;gap:8px;margin-top:12px}
+  .tabs{display:grid;grid-template-columns:repeat(5,1fr);width:100%;gap:6px}
+  .tab{padding:6px 2px;font-size:14px;min-height:42px}
+  .tab .dot{display:none}
+  .tab .cnt{margin-left:3px;font-size:11px}
+  .search{flex:1;min-width:0;margin-left:0;max-width:none}
+  .card{padding:14px 16px 14px 36px}
+  .card h3{font-size:19px}
+  .card p{min-height:0}
+  #detail{padding:16px 0 32px}
+  .dhead h2{font-size:24px}
+  .ddesc{font-size:14px;margin-bottom:12px}
+  .bench{padding:10px;border-radius:14px}
+  .panel{padding:14px 16px 16px 34px}
+  .readouts{gap:7px}
+  .ro b{font-size:16px}
+  .mask{padding:10px;align-items:flex-end}
+  .modal{border-radius:18px;padding:20px 18px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  footer{padding:20px 0 calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+@media(max-width:380px){
+  #pwdBtn{display:none}
+  #userName{max-width:40px}
+  .bbtn{font-size:13px}
+}
+/* 横屏矮屏（手机横放）: 压缩首屏，实验台左右分栏 */
+@media(max-height:500px) and (orientation:landscape){
+  .hero p,.stats{display:none}
+  .hero{padding-top:10px}
+  .hero h1{font-size:22px;margin:0}
+  .stage{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(240px,1fr)}
+  .bench{position:static}
+  .stage .panel{position:sticky;top:calc(var(--header-h) + 8px);margin-top:0}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .card{transition:none}
+}
 </style>
 </head>
 <body>
@@ -173,13 +294,14 @@ footer .wrap{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
     </div>
     <div class="toolbar">
       <div class="tabs" id="tabs" role="tablist">
-        <button class="tab on" data-f="all" type="button">全部</button>
-        <button class="tab" data-f="phy" type="button"><span class="dot" style="background:var(--phy)"></span>物理</button>
-        <button class="tab" data-f="che" type="button"><span class="dot" style="background:var(--che)"></span>化学</button>
-        <button class="tab" data-f="bio" type="button"><span class="dot" style="background:var(--bio)"></span>生物</button>
-        <button class="tab" data-f="geo" type="button"><span class="dot" style="background:var(--geo)"></span>地理</button>
+        <button class="tab on" data-f="all" type="button" aria-pressed="true">全部<span class="cnt">16</span></button>
+        <button class="tab" data-f="phy" type="button" aria-pressed="false"><span class="dot" style="background:var(--phy)"></span>物理<span class="cnt">4</span></button>
+        <button class="tab" data-f="che" type="button" aria-pressed="false"><span class="dot" style="background:var(--che)"></span>化学<span class="cnt">4</span></button>
+        <button class="tab" data-f="bio" type="button" aria-pressed="false"><span class="dot" style="background:var(--bio)"></span>生物<span class="cnt">4</span></button>
+        <button class="tab" data-f="geo" type="button" aria-pressed="false"><span class="dot" style="background:var(--geo)"></span>地理<span class="cnt">4</span></button>
       </div>
-      <div class="search"><input id="q" type="search" placeholder="搜实验：平抛 / 滴定 / 洋流…" aria-label="搜索实验"></div>
+      <div class="search"><input id="q" type="search" placeholder="搜实验：平抛 / 滴定 / 洋流…" aria-label="搜索实验" autocomplete="off"></div>
+      <span class="rcount" id="resultCount" aria-live="polite"></span>
     </div>
     <div class="grid" id="grid"></div>
   </section>
@@ -259,7 +381,16 @@ function bg(c,w,h){c.fillStyle="#f3ecd9";c.fillRect(0,0,w,h);
   for(var x=0;x<=w;x+=28){c.moveTo(x+.5,0);c.lineTo(x+.5,h)}
   for(var y=0;y<=h;y+=28){c.moveTo(0,y+.5);c.lineTo(w,y+.5)}c.stroke();
   c.strokeStyle="rgba(192,83,63,.4)";c.beginPath();c.moveTo(44.5,0);c.lineTo(44.5,h);c.stroke();}
-function txt(c,s,x,y,size,color,align,bold){c.fillStyle=color||"#33435e";c.font=(bold?"700 ":"")+Math.round((size||14)*1.14)+"px 'PingFang SC','Microsoft YaHei',sans-serif";c.textAlign=align||"left";c.textBaseline="middle";c.fillText(s,x,y)}
+var cvVW=880,fontBoost=1; /* 画布虚拟宽度与字号放大系数，随屏幕自适应（sizeCanvas 设置） */
+function txt(c,s,x,y,size,color,align,bold){
+  align=align||"left";
+  var fs=Math.round((size||14)*1.14*fontBoost);
+  var setF=function(){c.font=(bold?"700 ":"")+fs+"px 'PingFang SC','Microsoft YaHei',sans-serif"};
+  setF();
+  var maxW=align==="center"?2*Math.min(x,cvVW-x)-10:align==="right"?x-10:cvVW-x-10;
+  var tw=c.measureText(s).width;
+  if(tw>maxW&&maxW>40){fs=Math.max(10,Math.floor(fs*maxW/tw));setF()}
+  c.fillStyle=color||"#33435e";c.textAlign=align;c.textBaseline="middle";c.fillText(s,x,y)}
 function line(c,x1,y1,x2,y2,color,lw,dash){c.strokeStyle=color||"#33435e";c.lineWidth=lw||2;c.setLineDash(dash||[]);c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.setLineDash([])}
 function circ(c,x,y,r,fill,stroke,lw){c.beginPath();c.arc(x,y,r,0,TAU);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw||2;c.stroke()}}
 function arrow(c,x1,y1,x2,y2,color,lw){line(c,x1,y1,x2,y2,color,lw);var a=Math.atan2(y2-y1,x2-x1);
@@ -764,23 +895,32 @@ function renderGrid(){
   var q=$("#q").value.trim(),html="",shown=0;
   EXPS.forEach(function(e,i){
     if(curFilter!=="all"&&e.subj!==curFilter)return;
-    if(q&&(e.title+e.desc+SUBJ[e.subj]).indexOf(q)<0)return;
+    if(q&&(e.title+e.desc+e.fx+SUBJ[e.subj]).indexOf(q)<0)return;
     shown++;
     html+='<button class="card" type="button" onclick="openExp(\''+e.id+'\')">'
       +'<span class="no">EXP-'+String(i+1).padStart(2,"0")+'</span><span class="tag '+e.subj+'">'+SUBJ[e.subj]+'</span>'
       +'<h3>'+e.title+'</h3><p>'+e.desc+'</p><span class="fx">'+esc(e.fx)+'</span><br>'
       +'<span class="go">打开实验台 →</span></button>';
   });
-  $("#grid").innerHTML=html||'<div class="empty">没有找到这个实验，换个关键词试试。</div>';
+  $("#grid").innerHTML=html||'<div class="empty">没有找到这个实验，换个关键词试试。<br><button type="button" onclick="clearFilters()">清除筛选，看全部 16 个</button></div>';
+  $("#resultCount").textContent=shown+" 个实验";
+}
+function clearFilters(){
+  $("#q").value="";curFilter="all";
+  document.querySelectorAll(".tab").forEach(function(x){
+    var on=x.dataset.f==="all";x.classList.toggle("on",on);x.setAttribute("aria-pressed",on)});
+  renderGrid();
 }
 $("#tabs").addEventListener("click",function(ev){
   var b=ev.target.closest(".tab");if(!b)return;
-  document.querySelectorAll(".tab").forEach(function(x){x.classList.remove("on")});
-  b.classList.add("on");curFilter=b.dataset.f;renderGrid();
+  document.querySelectorAll(".tab").forEach(function(x){x.classList.remove("on");x.setAttribute("aria-pressed","false")});
+  b.classList.add("on");b.setAttribute("aria-pressed","true");curFilter=b.dataset.f;renderGrid();
 });
 $("#q").addEventListener("input",renderGrid);
 function defaults(e){var p={};e.ctrls.forEach(function(ct){p[ct.k]=ct.val});return p}
+var homeScrollY=0;
 function openExp(id){
+  if(!cur)homeScrollY=window.scrollY; /* 从目录进入时记住位置，返回时恢复 */
   cur=EXPS.filter(function(e){return e.id===id})[0];if(!cur)return;
   params=defaults(cur);records=[];playing=true;t0=performance.now();
   $("#playBtn").textContent="⏸ 暂停";
@@ -798,7 +938,8 @@ function openExp(id){
 function goHome(ev){if(ev)ev.preventDefault();
   cur=null;if(raf)cancelAnimationFrame(raf);
   $("#detail").style.display="none";$("#home").style.display="block";
-  try{history.replaceState(null,"","#")}catch(e){}window.scrollTo({top:0});}
+  try{history.replaceState(null,"","#")}catch(e){}
+  window.scrollTo({top:homeScrollY});setHeaderH();}
 function buildCtrls(){
   $("#ctrls").innerHTML=cur.ctrls.map(function(ct){
     return '<div class="ctrl"><label><span>'+ct.label+'</span><output id="out-'+ct.k+'"></output></label>'
@@ -816,13 +957,33 @@ function updateReadouts(){
   $("#readouts").innerHTML=cur.read(params).map(function(r){
     return '<div class="ro"><small>'+r[0]+'</small><b>'+r[1]+'</b></div>'}).join("");
 }
-var cvVW=880,cvScale=1;
-function sizeCanvas(){
-  var cv=$("#cv"),w=cv.parentElement.clientWidth-28||880,dpr=Math.min(window.devicePixelRatio||1,2);
-  cvVW=w<560?560:880;cvScale=w/cvVW;
-  cv.width=w*dpr;cv.height=520*cvScale*dpr;cv.style.height=(520*cvScale)+"px";
+var cvVH=520,cvScale=1;
+function setHeaderH(){
+  var hd=document.querySelector("header");
+  if(hd)document.documentElement.style.setProperty("--header-h",hd.offsetHeight+"px");
 }
-window.addEventListener("resize",function(){if(cur)sizeCanvas()});
+function sizeCanvas(){
+  var cv=$("#cv"),bench=cv.parentElement;
+  var pad=parseFloat(getComputedStyle(bench).paddingLeft)+parseFloat(getComputedStyle(bench).paddingRight);
+  var w=Math.max(260,bench.clientWidth-pad),dpr=Math.min(window.devicePixelRatio||1,2);
+  /* 按容器宽度分档虚拟坐标系：屏越小虚拟宽度越小，图元与文字相对越大 */
+  if(w>=720){cvVW=880;cvVH=520}
+  else if(w>=560){cvVW=760;cvVH=510}
+  else if(w>=430){cvVW=640;cvVH=500}
+  else{cvVW=540;cvVH=500}
+  cvScale=w/cvVW;
+  fontBoost=clamp(0.95/cvScale,1,1.38); /* 小屏放大画布字号，txt() 再自动防溢出 */
+  cv.width=Math.round(w*dpr);cv.height=Math.round(cvVH*cvScale*dpr);
+  cv.style.width=w+"px";cv.style.height=(cvVH*cvScale)+"px";
+}
+var resizeTimer=null;
+window.addEventListener("resize",function(){
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(function(){setHeaderH();if(cur)sizeCanvas()},120);
+});
+window.addEventListener("orientationchange",function(){
+  setTimeout(function(){setHeaderH();if(cur)sizeCanvas()},250);
+});
 var lastTs=0;
 function loop(ts){
   if(!cur)return;
@@ -838,7 +999,7 @@ function loop(ts){
   c.setTransform(dpr*cvScale,0,0,dpr*cvScale,0,0);
   var t=playing?(now-t0)/1000:(loop.frozen||0);
   if(playing)loop.frozen=t;
-  cur.draw(c,cvVW,520,params,t);
+  cur.draw(c,cvVW,cvVH,params,t);
   raf=requestAnimationFrame(loop);
 }
 $("#playBtn").addEventListener("click",function(){
@@ -859,7 +1020,16 @@ $("#recordBtn").addEventListener("click",function(){
   $("#recordWrap").scrollIntoView({behavior:"smooth",block:"nearest"});
 });
 $("#clearRec").addEventListener("click",function(){records=[];$("#recordWrap").style.display="none"});
-renderGrid();
+renderGrid();setHeaderH();
+document.addEventListener("keydown",function(ev){
+  var tag=(ev.target.tagName||"").toLowerCase(),typing=tag==="input"||tag==="textarea";
+  if(ev.key==="Escape"){
+    if($("#mask").classList.contains("on"))closeModal();
+    else if(cur)goHome();
+  }else if(ev.key==="/"&&!typing&&!cur){
+    ev.preventDefault();$("#q").focus();
+  }
+});
 if(location.hash.length>1){var hid=location.hash.slice(1);
   if(EXPS.some(function(e){return e.id===hid}))openExp(hid);}
 /* ---------- unified login (Supabase, cross-subdomain cookie) ---------- */
@@ -901,6 +1071,8 @@ function openModal(pwdMode){
   $("#authForm").style.display=pwdMode?"none":"block";
   $("#pwdForm").style.display=pwdMode?"block":"none";
   $("#mTitle").textContent=pwdMode?"设置新密码":"统一登录";
+  if(window.matchMedia&&matchMedia("(hover:hover)").matches)
+    setTimeout(function(){$(pwdMode?"#newPassword":"#email").focus()},50);
 }
 function closeModal(){$("#mask").classList.remove("on")}
 $("#loginBtn").addEventListener("click",function(){openModal(false)});
@@ -955,6 +1127,7 @@ function applyUser(user){
   $("#userChip").style.display=user?"inline-flex":"none";
   if(user){var name=(user.user_metadata&&user.user_metadata.username)||user.email||"已登录";
     $("#userName").textContent=name;$("#ava").textContent=name.charAt(0).toUpperCase()}
+  setHeaderH();
 }
 if(sb){
   sb.auth.getSession().then(function(r){applyUser(r.data.session?r.data.session.user:null)});
