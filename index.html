@@ -307,6 +307,29 @@ button,input{touch-action:manipulation}
 }
 @media(max-height:500px) and (orientation:landscape){#stage3d{height:330px}}
 </style>
+
+<style>
+@media screen{
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #2580ed!important;outline-offset:3px;box-shadow:0 0 0 3px white!important}
+:where(button,a,label,select){touch-action:manipulation}
+:where(h2,h3,[id]):target{scroll-margin-top:88px}
+@media(max-width:680px){
+body input:not([type=range],[type=checkbox],[type=radio],[type=file],[type=color]),body textarea,body select{font-size:16px!important}
+:where(button,select,input[type=search]){min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){
+html,body{scroll-behavior:auto!important}
+*,*::before,*::after{transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+}
+</style>
+<script>
+function catalogMatch(query,text){
+ const norm=value=>String(value).normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+ const source=norm(text);
+ return query.trim().split(/\s+/).every(term=>source.includes(norm(term)));
+}
+</script>
 </head>
 <body>
 <header><div class="wrap hbar">
@@ -326,7 +349,7 @@ button,input{touch-action:manipulation}
   <section id="home">
     <div class="hero">
       <h1>把课本实验，<em>搬上实验台</em></h1>
-      <p>物理、化学、生物、地理 16 个高中核心实验，全部真 3D 模型：拖动旋转、点选结构看名称标注、进入内部看里面，再调参数读实时数据，对照原理与考试要点。</p>
+      <p>选择实验，拖动 3D 模型观察结构。每次只改一个参数，记下读数，再导出表格比较。</p>
       <div class="stats">
         <div class="stat"><b>16</b><span>互动实验</span></div>
         <div class="stat"><b>4</b><span>学科</span></div>
@@ -378,9 +401,9 @@ button,input{touch-action:manipulation}
         </div>
       </div>
     </div>
-    <div class="panel" id="recordWrap"><h4>实验记录本</h4>
+    <div class="panel" id="recordWrap"><h4>实验记录本</h4><p style="font-size:13px;margin:6px 0">切换实验时保留记录。刷新或关闭页面前，请导出 CSV。</p>
       <div class="tblwrap"><table id="recordTbl"></table></div>
-      <button class="mlink" type="button" id="clearRec">清空记录</button>
+      <button class="mlink" type="button" id="saveRec">导出 CSV</button> <button class="mlink" type="button" id="clearRec">清空记录</button>
     </div>
     <div class="notes">
       <div class="panel"><h4>原理讲解</h4><div id="dPrinciple"></div></div>
@@ -426,6 +449,21 @@ button,input{touch-action:manipulation}
 "use strict";
 var $=function(s){return document.querySelector(s)};
 var TAU=Math.PI*2;
+// 理想单摆有限振幅周期，用算术几何平均求完全椭圆积分。
+function pendulumPeriod(p){
+ let a=1,b=Math.cos(p.ang*Math.PI/360);
+ for(let i=0;i<5;i++) [a,b]=[(a+b)/2,Math.sqrt(a*b)];
+ return TAU*Math.sqrt(p.L/p.g)/a;
+}
+// 从右侧最高点释放。每组参数只积分一次，循环播放一个周期。
+function pendulumPath(p){
+ const T=pendulumPeriod(p),N=1024,dt=T/N,acc=x=>-p.g/p.L*Math.sin(x);
+ let x=p.ang*Math.PI/180,v=0,angles=[x];
+ for(let i=0;i<N;i++){
+  v+=acc(x)*dt/2;x+=v*dt;v+=acc(x)*dt/2;angles.push(x);
+ }
+ return t=>{const u=(t%T)/T*N,i=Math.floor(u);return angles[i]+(angles[i+1]-angles[i])*(u-i)};
+}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function fmt(v,d){return (Math.round(v*Math.pow(10,d||2))/Math.pow(10,d||2)).toString()}
 /* ---------- experiments ---------- */
@@ -440,13 +478,13 @@ var EXPS=[
  read:function(p){var r=this.calc(p);return[["飞行时间 t",fmt(r.t)+" s"],["水平射程 x",fmt(r.range,1)+" m"],["落地竖直速度",fmt(r.vy,1)+" m/s"],["落地合速度",fmt(r.v,1)+" m/s"]]},
  principle:["平抛运动可分解为水平方向的匀速直线运动（x=v₀t）与竖直方向的自由落体运动（y=½gt²），两个分运动互不干扰、时间相同。","飞行时间只由高度决定 t=√(2h/g)，与初速度无关；射程由初速度和高度共同决定。轨迹是一条抛物线，任一时刻速度方向沿轨迹切线。"],
  exam:["先求时间再求射程：t=√(2h/g) 是解题入口，别把 v₀ 塞进竖直方向。","落地速度用勾股：v=√(v₀²+(gt)²)，方向 tanθ=gt/v₀（θ 为与水平夹角）。","类平抛（带电粒子进电场）同理：沿初速匀速、垂直方向匀加速。"]},
-{id:"pendulum",subj:"phy",title:"单摆周期",fx:"T=2π√(L/g)",
- desc:"摆长、摆角、重力加速度谁决定周期？拖动参数，看等时性是否还成立。",
+{id:"pendulum",subj:"phy",title:"单摆周期",fx:"小角度近似 T ≈ 2π√(L/g)",
+ desc:"保持摆长和重力不变，分别记录 5° 和 60° 的周期。摆角增大时，周期比小角度公式算出的值长多少？",
  ctrls:[{k:"L",label:"摆长 L",min:.2,max:2.4,step:.05,val:1,unit:" m"},
-        {k:"ang",label:"摆角 θ₀",min:5,max:60,step:1,val:25,unit:"°"},
+        {k:"ang",label:"摆角 θ₀",min:1,max:60,step:1,val:25,unit:"°"},
         {k:"g",label:"重力加速度 g",min:1.6,max:25,step:.1,val:9.8,unit:" m/s²"}],
- read:function(p){var T=TAU*Math.sqrt(p.L/p.g);return[["周期 T",fmt(T)+" s"],["频率 f",fmt(1/T)+" Hz"],["最大速度",fmt(Math.sqrt(2*p.g*p.L*(1-Math.cos(p.ang*Math.PI/180))))+" m/s"],["摆角影响","小角≈无关"]]},
- principle:["单摆在小角度（θ<5°）下做简谐运动，回复力近似与位移成正比，周期 T=2π√(L/g)。","周期只与摆长和当地重力加速度有关，与摆球质量、振幅（小角内）无关——这就是惠更斯的等时性，摆钟靠它计时。"],
+ read:function(p){var T=pendulumPeriod(p);return[["周期 T",fmt(T,3)+" s"],["频率 f",fmt(1/T)+" Hz"],["最大速度",fmt(Math.sqrt(2*p.g*p.L*(1-Math.cos(p.ang*Math.PI/180))))+" m/s"],["比小角近似长",fmt((T/(TAU*Math.sqrt(p.L/p.g))-1)*100,3)+"%"]]},
+ principle:["本模型忽略空气阻力和摩擦。小角度时，单摆近似做简谐运动。摆角增大后，周期会变长，读数和动画均计入这一影响。","周期只与摆长和当地重力加速度有关，与摆球质量、振幅（小角内）无关——这就是惠更斯的等时性，摆钟靠它计时。"],
  exam:["测 g 实验：T²=4π²L/g，作 T²–L 图象，斜率求 g；摆长=线长+球半径。","计时测 30~50 次全振动取平均，减小偶然误差；在最低点开始计时。","摆角过大周期变长；等效重力场（加速电梯、复合场）中用 g′ 代替 g。"]},
 {id:"photoelectric",subj:"phy",title:"光电效应",fx:"E_k = hν − W₀",
  desc:"光照金属逸出电子：频率决定能不能逸出、动能多大；光强只决定电子个数。",
@@ -771,8 +809,9 @@ function ensureRenderer(){
   if(renderer3d)return true;
   if(!window.THREE){$("#partInfo").innerHTML="3D 组件加载失败，请检查网络后刷新。";return false}
   var stage=$("#stage3d");
-  renderer3d=new THREE.WebGLRenderer({antialias:true,alpha:true});
-  renderer3d.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
+  try{renderer3d=new THREE.WebGLRenderer({antialias:true,alpha:true})}
+  catch(e){$("#partInfo").textContent="当前浏览器无法显示 3D。仍可调节参数、查看读数并导出记录。请开启硬件加速后刷新重试。";return false}
+  renderer3d.setPixelRatio(Math.min(window.devicePixelRatio||1,innerWidth<700?1.35:1.75));
   renderer3d.shadowMap.enabled=true;renderer3d.shadowMap.type=THREE.PCFShadowMap;
   renderer3d.toneMapping=THREE.ACESFilmicToneMapping;renderer3d.toneMappingExposure=1.06;
   renderer3d.outputColorSpace=THREE.SRGBColorSpace;
@@ -828,9 +867,17 @@ function resizeStage(){
   camera3d.fov=w/h<0.9?59:w/h<1.25?50:42;
   camera3d.updateProjectionMatrix();
 }
+function clearDynamic(group){
+ while(group.children.length){
+  const item=group.children[0];group.remove(item);
+  item.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});
+ }
+}
+var studioLight,experimentRows=Object.create(null);
 function disposeScene(){
   if(!scene3d)return;
   scene3d.traverse(function(o){
+    if(o.shadow)o.shadow.dispose();
     if(o.geometry)o.geometry.dispose();
     if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){
       if(m.map)m.map.dispose();m.dispose()})}
@@ -843,8 +890,11 @@ function buildScene3D(exp){
   selectedId=null;interiorMode=false;camAnim=null;lastInteract=0;
   scene3d=new THREE.Scene();
   scene3d.fog=new THREE.Fog(0x0d2447,24,46);
-  var pmrem=new THREE.PMREMGenerator(renderer3d);
-  scene3d.environment=pmrem.fromScene(new THREE.RoomEnvironment(),0.04).texture;
+  if(!studioLight){
+    const pmrem=new THREE.PMREMGenerator(renderer3d),room=new THREE.RoomEnvironment();
+    studioLight=pmrem.fromScene(room,0.04);room.dispose?.();pmrem.dispose();
+  }
+  scene3d.environment=studioLight.texture;
   /* 灯光：主光 + 环境 + 轮廓光 */
   scene3d.add(new THREE.HemisphereLight(0xdfeaff,0x1a2c4a,0.85));
   var key=new THREE.DirectionalLight(0xfff2dd,2.4);
@@ -893,8 +943,8 @@ var _v3=null;
 function updateLabels(){
   if(!camera3d)return;
   if(!_v3)_v3=new THREE.Vector3();
-  var stage=$("#stage3d"),w=stage.clientWidth,h=stage.clientHeight;
-  parts3d.forEach(function(part){
+  var stage=$("#stage3d"),w=stage.clientWidth,h=stage.clientHeight,used=[];
+  parts3d.slice().sort((a,b)=>Number(b.id===selectedId)-Number(a.id===selectedId)).forEach(function(part){
     var el=part.labelEl;if(!el)return;
     if(!labelsOn||!part.group.visible){el.style.display="none";return}
     if(part.anchorObj){part.anchorObj.getWorldPosition(_v3);
@@ -902,9 +952,11 @@ function updateLabels(){
     else _v3.copy(part.anchor);
     _v3.project(camera3d);
     if(_v3.z>1||_v3.x<-1.05||_v3.x>1.05||_v3.y<-1.05||_v3.y>1.05){el.style.display="none";return}
-    el.style.display="block";
-    el.style.left=clamp((_v3.x*0.5+0.5)*w,48,w-48)+"px";
-    el.style.top=clamp((-_v3.y*0.5+0.5)*h,34,h-36)+"px";
+    const x=clamp((_v3.x*.5+.5)*w,51,w-51),y=clamp((-.5*_v3.y+.5)*h,70,h-52);
+    const top=[y,y-36,y+36,y-72,y+72].find(v=>v>=60&&v<=h-44&&!used.some(a=>Math.abs(x-a.x)<98&&Math.abs(v-a.top)<34));
+    if(top===undefined){el.style.display="none";return}
+    used.push({x,top});el.style.display="block";
+    el.style.left=Math.round(x)+"px";el.style.top=Math.round(top)+"px";
   });
 }
 function render3D(p,t,dt){
@@ -1002,8 +1054,7 @@ projectile:function(){
     var ox=-3.35,oy=3.45;
     var k=[p.v0,p.h,p.g].join(",");
     if(k!==key){key=k;
-      while(trajGroup.children.length){var c=trajGroup.children.pop();
-        if(c.geometry)c.geometry.dispose();trajGroup.remove(c)}
+      clearDynamic(trajGroup);
       var pts=[];for(var i=0;i<=36;i++){var tt=T*i/36;
         pts.push([ox+p.v0*tt*s,oy-0.5*p.g*tt*tt*s,0])}
       trajGroup.add(H.tube(pts,0.035,M(0x5aa9e6,0.4,0.1,{emissive:0x2f7fc4,emissiveIntensity:0.35})));
@@ -1022,19 +1073,19 @@ projectile:function(){
   }};
 },
 pendulum:function(){
-  var pivot,ballMesh,arcGroup,key="";
+  var pivot,ballMesh,arcGroup,key="",motionKey="",angleAt;
   defPart("frame","支架","固定悬点：摆长 L 从悬点量到摆球球心。","outer",[-2.5,4.35,0],function(g){
     var steel=M(0x8a97ad,0.32,0.85),dark=M(0x33435e,0.5,0.4);
     g.add(H.rbox(5.6,0.24,1.7,0.06,dark,0,0.12,0));
-    [-2.45,2.45].forEach(function(x){g.add(H.cyl(0.09,0.11,4.5,steel,x,2.35,0));
-      g.add(H.sph(0.15,M(0xc9a24b,0.35,0.7),x,4.68,0))});
-    var bar=H.cyl(0.08,0.08,5.2,steel,0,4.55,0);bar.rotation.z=Math.PI/2;g.add(bar);
-    g.add(H.rbox(0.55,0.34,0.55,0.06,M(0xc0533f,0.5,0.2),0,4.5,0));
+    [-2.45,2.45].forEach(function(x){g.add(H.cyl(0.09,0.11,4.5,steel,x,2.35,-.62));
+      g.add(H.sph(0.15,M(0xc9a24b,0.35,0.7),x,4.68,-.62))});
+    var bar=H.cyl(0.08,0.08,5.2,steel,0,4.55,-.62);bar.rotation.z=Math.PI/2;g.add(bar);
+    g.add(H.rbox(0.55,0.34,1.02,0.06,M(0xc0533f,0.5,0.2),0,4.5,-.26));
     var dial=H.cyl(0.85,0.85,0.07,M(0xf3ecd9,0.65,0),0,4.5,-0.42);dial.rotation.x=Math.PI/2;g.add(dial);
     for(var i=-6;i<=6;i++){var a=i*10*Math.PI/180;
-      g.add(H.box(0.035,i%3?0.13:0.22,0.03,dark,Math.sin(a)*0.72,4.5-Math.cos(a)*0.72,-0.37))}
+      var tick=H.box(0.035,i%3?0.13:0.22,0.03,dark,Math.sin(a)*0.72,4.5-Math.cos(a)*0.72,-0.37);tick.rotation.z=a;g.add(tick)}
   });
-  defPart("string","摆线","轻细线长即摆长 L：周期只与 L 和 g 有关。","inner",[0.85,3.1,0],function(g){
+  defPart("string","摆线","摆长 L 从悬点量到摆球球心。图中的长度经过缩放，便于观察。","inner",[0.85,3.1,0],function(g){
     pivot=new THREE.Group();pivot.position.set(0,4.5,0);g.add(pivot);
     var line=H.cyl(0.022,0.022,1,M(0xf3ecd9,0.6,0),0,-0.5,0);line.name="line";pivot.add(line);
   });
@@ -1043,18 +1094,21 @@ pendulum:function(){
     var cap=H.cyl(0.1,0.14,0.22,M(0xc9a24b,0.35,0.7),0,0.45,0);ballMesh.add(cap);
   });
   var bobPart=parts3d[parts3d.length-1];
-  defPart("arc","摆角 θ₀","摆角小于 5° 时等时性严格成立，摆钟靠它计时。","inner",[1.9,2.0,0],function(g){arcGroup=g});
+  defPart("arc","摆角 θ₀","金色轨迹连接两个极限位置。摆角越小，周期越接近小角度近似值。","inner",[1.9,2.0,0],function(g){arcGroup=g});
   return{cam:{pos:[4.8,3.4,8.6],target:[0,2.3,0]},update:function(p,t){
-    var T=2*Math.PI*Math.sqrt(p.L/p.g),len=1.15+p.L*1.25;
-    var th=p.ang*Math.PI/180*Math.cos(2*Math.PI*t/T);
+    var mk=[p.L,p.ang,p.g].join(",");
+    if(mk!==motionKey){angleAt=pendulumPath(p);motionKey=mk}
+    var len=1.12+p.L*.98,th=angleAt(t);
     pivot.rotation.z=th;
     var line=pivot.children[0];line.scale.y=len;line.position.y=-len/2;
     var bx=Math.sin(th)*len,by=4.5-Math.cos(th)*len;
-    ballMesh.position.set(bx,by,0);
+    ballMesh.position.set(bx,by,0);ballMesh.rotation.z=th;
+    partById("string").anchor.set(bx*.52,4.5+(by-4.5)*.52,0);
+    partById("arc").anchor.set(len*Math.sin(p.ang*Math.PI/180),4.5-len*Math.cos(p.ang*Math.PI/180),0);
     bobPart.anchor.set(bx,by+0.72,0);
     var k=p.L+","+p.ang;
     if(k!==key){key=k;
-      while(arcGroup.children.length)arcGroup.remove(arcGroup.children[0]);
+      clearDynamic(arcGroup);
       var pts=[];for(var i=0;i<=30;i++){var a=(-p.ang+2*p.ang*i/30)*Math.PI/180;
         pts.push([Math.sin(a)*len,4.5-Math.cos(a)*len,0])}
       arcGroup.add(H.tube(pts,0.028,M(0xc9a24b,0.4,0.4,{emissive:0xc9a24b,emissiveIntensity:0.25})));
@@ -1102,8 +1156,7 @@ photoelectric:function(){
     lampGlow.material.emissive.copy(col);lampGlow.material.color.copy(col);
     var k=p.nu+","+p.inten;
     if(k!==key){key=k;
-      while(waveGroup.children.length){var c=waveGroup.children.pop();
-        if(c.geometry)c.geometry.dispose();waveGroup.remove(c)}
+      clearDynamic(waveGroup);
       var rows=Math.min(p.inten,7);
       for(var r=0;r<rows;r++){var yy=2.3+(r-(rows-1)/2)*0.34,pts=[];
         for(var i=0;i<=42;i++){var x=-3.7+i/42*1.85;
@@ -2128,7 +2181,7 @@ function renderGrid(){
   var q=$("#q").value.trim(),html="",shown=0;
   EXPS.forEach(function(e,i){
     if(curFilter!=="all"&&e.subj!==curFilter)return;
-    if(q&&(e.title+e.desc+e.fx+SUBJ[e.subj]).indexOf(q)<0)return;
+    if(!catalogMatch(q,e.title+e.desc+e.fx+SUBJ[e.subj]+e.id))return;
     shown++;
     html+='<button class="card" type="button" onclick="openExp(\''+e.id+'\')">'
       +'<span class="no">EXP-'+String(i+1).padStart(2,"0")+'</span><span class="tag '+e.subj+'">'+SUBJ[e.subj]+'</span>'
@@ -2155,14 +2208,14 @@ var homeScrollY=0;
 function openExp(id){
   if(!cur)homeScrollY=window.scrollY; /* 从目录进入时记住位置，返回时恢复 */
   cur=EXPS.filter(function(e){return e.id===id})[0];if(!cur)return;
-  params=defaults(cur);records=[];playing=true;t0=performance.now();
+  params=defaults(cur);records=experimentRows[id]||(experimentRows[id]=[]);playing=true;lastTs=0;loop.frozen=0;t0=performance.now();
   $("#playBtn").textContent="⏸ 暂停";
   $("#home").style.display="none";$("#detail").style.display="block";
   $("#dTag").className="tag "+cur.subj;$("#dTag").textContent=SUBJ[cur.subj];
   $("#dTitle").textContent=cur.title;$("#dFx").textContent=cur.fx;$("#dDesc").textContent=cur.desc;
   $("#dPrinciple").innerHTML=cur.principle.map(function(s){return "<p>"+s+"</p>"}).join("");
   $("#dExam").innerHTML=cur.exam.map(function(s){return "<li>"+s+"</li>"}).join("");
-  $("#recordWrap").style.display="none";
+  renderRecords();
   buildCtrls();updateReadouts();buildScene3D(cur);
   window.scrollTo({top:0});
   if(raf)cancelAnimationFrame(raf);loop();
@@ -2185,7 +2238,7 @@ function buildCtrls(){
   });
 }
 function syncOut(ct){var v=params[ct.k];
-  $("#out-"+ct.k).textContent=(ct.step<1?fmt(v,ct.step<0.05?2:1):fmt(v,0))+ct.unit;}
+  $("#out-"+ct.k).textContent=(ct.step<1?fmt(v,ct.step<0.1?2:1):fmt(v,0))+ct.unit;}
 function updateReadouts(){
   $("#readouts").innerHTML=cur.read(params).map(function(r){
     return '<div class="ro"><small>'+r[0]+'</small><b>'+r[1]+'</b></div>'}).join("");
@@ -2202,7 +2255,8 @@ window.addEventListener("resize",function(){
 window.addEventListener("orientationchange",function(){
   setTimeout(function(){setHeaderH();resizeStage()},250);
 });
-var lastTs=0;
+var lastTs=0,stageVisible=true;
+if(window.IntersectionObserver)new IntersectionObserver(entries=>{stageVisible=entries[0].isIntersecting}).observe($("#stage3d"));
 function loop(ts){
   if(!cur)return;
   var now=ts||performance.now(),dt=Math.min((now-(lastTs||now))/1000,.05);lastTs=now;
@@ -2215,7 +2269,7 @@ function loop(ts){
   }
   var t=playing?(now-t0)/1000:(loop.frozen||0);
   if(playing)loop.frozen=t;
-  render3D(params,t,dt);
+  if(stageVisible&&!document.hidden)render3D(params,t,dt);
   raf=requestAnimationFrame(loop);
 }
 $("#playBtn").addEventListener("click",function(){
@@ -2228,14 +2282,24 @@ $("#nextBtn").addEventListener("click",function(){
 $("#recordBtn").addEventListener("click",function(){
   var row={};cur.ctrls.forEach(function(ct){row[ct.label]=fmt(params[ct.k],2)+ct.unit});
   cur.read(params).forEach(function(r){row[r[0]]=r[1]});
-  records.push(row);
+  records.push(row);renderRecords();
+  $("#recordWrap").scrollIntoView({behavior:"smooth",block:"nearest"});
+});
+function renderRecords(){
+  if(!records.length){$("#recordWrap").style.display="none";return}
   var keys=Object.keys(records[0]);
   $("#recordTbl").innerHTML="<tr><th>#</th>"+keys.map(function(k){return "<th>"+k+"</th>"}).join("")+"</tr>"
     +records.map(function(r,i){return "<tr><td>"+(i+1)+"</td>"+keys.map(function(k){return "<td>"+(r[k]||"")+"</td>"}).join("")+"</tr>"}).join("");
   $("#recordWrap").style.display="block";
-  $("#recordWrap").scrollIntoView({behavior:"smooth",block:"nearest"});
-});
-$("#clearRec").addEventListener("click",function(){records=[];$("#recordWrap").style.display="none"});
+}
+$("#saveRec").onclick=function(){
+ if(!records.length)return;
+ const keys=Object.keys(records[0]),rows=[keys,...records.map(row=>keys.map(k=>row[k]))];
+ const csv=rows.map(row=>row.map(x=>'"'+String(x??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));
+ a.download=cur.title+"-实验记录.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+$("#clearRec").addEventListener("click",function(){records.length=0;$("#recordWrap").style.display="none"});
 renderGrid();setHeaderH();
 document.addEventListener("keydown",function(ev){
   var tag=(ev.target.tagName||"").toLowerCase(),typing=tag==="input"||tag==="textarea";
