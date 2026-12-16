@@ -280,6 +280,8 @@ button,input{touch-action:manipulation}
 .lbl::after{content:"";position:absolute;left:50%;top:100%;width:1.5px;height:11px;background:rgba(227,196,120,.85)}
 .lbl.sel{background:var(--gold);color:#231a05;border-color:var(--gold2)}
 .lbl.dim{opacity:.3}
+#labels svg.leaders{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.lbl.leader::after{display:none}
 .stagebar{position:absolute;top:10px;right:10px;z-index:6;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:94%}
 .sbtn{background:rgba(10,28,56,.88);border:1px solid var(--line);color:var(--txt);
   border-radius:999px;padding:5px 14px;font-size:13.5px;min-height:37px;backdrop-filter:blur(4px)}
@@ -786,7 +788,7 @@ function defPart(id,name,desc,layer,anchor,build,opts){
   scene3d.add(g);
   var part={id:id,name:name,desc:desc,layer:layer,group:g,shell:!!opts.shell,
     anchor:new THREE.Vector3(anchor[0],anchor[1],anchor[2]),anchorObj:opts.anchorObj||null,
-    anchorOff:opts.anchorOff||[0,0,0],mats:[],labelEl:null,chipEl:null};
+    anchorOff:opts.anchorOff||[0,0,0],leader:!!opts.leader,mats:[],labelEl:null,chipEl:null,leaderEl:null};
   g.traverse(function(o){
     o.userData.partId=id;
     if(o.isMesh||o.isLine){
@@ -1002,9 +1004,20 @@ function buildScene3D(exp){
 function buildLabelsAndChips(){
   var labels=$("#labels"),chips=$("#partChips");
   labels.innerHTML="";chips.innerHTML="";
+  var svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("class","leaders");svg.setAttribute("aria-hidden","true");
+  labels.appendChild(svg);
   parts3d.forEach(function(part){
+    if(part.leader){
+      var line=document.createElementNS("http://www.w3.org/2000/svg","line");
+      line.setAttribute("stroke","rgba(227,196,120,.9)");line.setAttribute("stroke-width","1.5");
+      var dot=document.createElementNS("http://www.w3.org/2000/svg","circle");
+      dot.setAttribute("r","3");dot.setAttribute("fill","#e3c478");
+      svg.appendChild(line);svg.appendChild(dot);
+      part.leaderEl={line:line,dot:dot};
+    }else part.leaderEl=null;
     var el=document.createElement("button");
-    el.type="button";el.className="lbl";el.textContent=part.name;
+    el.type="button";el.className="lbl"+(part.leader?" leader":"");el.textContent=part.name;
     el.setAttribute("aria-label","查看结构："+part.name);
     el.addEventListener("click",function(){selectPart(part.id===selectedId?null:part.id)});
     labels.appendChild(el);part.labelEl=el;
@@ -1021,17 +1034,34 @@ function updateLabels(){
   var stage=$("#stage3d"),w=stage.clientWidth,h=stage.clientHeight,used=[];
   parts3d.slice().sort((a,b)=>Number(b.id===selectedId)-Number(a.id===selectedId)).forEach(function(part){
     var el=part.labelEl;if(!el)return;
-    if(!labelsOn||!part.group.visible){el.style.display="none";return}
+    function hide(){el.style.display="none";
+      if(part.leaderEl){part.leaderEl.line.style.display="none";part.leaderEl.dot.style.display="none"}}
+    if(!labelsOn||!part.group.visible){hide();return}
     if(part.anchorObj){part.anchorObj.getWorldPosition(_v3);
       _v3.x+=part.anchorOff[0];_v3.y+=part.anchorOff[1];_v3.z+=part.anchorOff[2]}
     else _v3.copy(part.anchor);
     _v3.project(camera3d);
-    if(_v3.z>1||_v3.x<-1.05||_v3.x>1.05||_v3.y<-1.05||_v3.y>1.05){el.style.display="none";return}
-    const x=clamp((_v3.x*.5+.5)*w,51,w-51),y=clamp((-.5*_v3.y+.5)*h,70,h-52);
+    if(_v3.z>1||_v3.x<-1.05||_v3.x>1.05||_v3.y<-1.05||_v3.y>1.05){hide();return}
+    const ax=(_v3.x*.5+.5)*w,ay=(-.5*_v3.y+.5)*h;
+    const x=clamp(ax,51,w-51),y=clamp(ay,70,h-52);
     const top=[y,y-36,y+36,y-72,y+72].find(v=>v>=60&&v<=h-44&&!used.some(a=>Math.abs(x-a.x)<98&&Math.abs(v-a.top)<34));
-    if(top===undefined){el.style.display="none";return}
+    if(top===undefined){hide();return}
     used.push({x,top});el.style.display="block";
     el.style.left=Math.round(x)+"px";el.style.top=Math.round(top)+"px";
+    if(part.leaderEl){
+      /* 引线每帧按当前相机投影重连：标签被钳制/避让挪开、模型旋转缩放后，
+         线的一端贴标签边缘、另一端始终落在锚点（摆球球心）的投影上。 */
+      var r=el.getBoundingClientRect(),sr=stage.getBoundingClientRect();
+      var lx0=r.left-sr.left,lx1=r.right-sr.left,ly0=r.top-sr.top,ly1=r.bottom-sr.top;
+      var sx=clamp(ax,lx0,lx1),sy=ay<(ly0+ly1)/2?ly0:ly1;
+      var line=part.leaderEl.line,dot=part.leaderEl.dot;
+      line.style.display="";dot.style.display="";
+      line.setAttribute("x1",sx.toFixed(1));line.setAttribute("y1",sy.toFixed(1));
+      line.setAttribute("x2",ax.toFixed(1));line.setAttribute("y2",ay.toFixed(1));
+      dot.setAttribute("cx",ax.toFixed(1));dot.setAttribute("cy",ay.toFixed(1));
+      var dim=el.classList.contains("dim")?"0.3":"1";
+      line.setAttribute("opacity",dim);dot.setAttribute("opacity",dim);
+    }
   });
 }
 function render3D(p,t,dt){
@@ -1167,8 +1197,9 @@ pendulum:function(){
   defPart("bob","摆球","小角度摆动近似简谐运动；质量不影响周期。","core",[0,1.2,0],function(g){
     ballMesh=H.sph(0.42,M(0x5aa9e6,0.22,0.85));g.add(ballMesh);
     var cap=H.cyl(0.1,0.14,0.22,M(0xc9a24b,0.35,0.7),0,0.45,0);ballMesh.add(cap);
-  });
+  },{leader:true});
   var bobPart=parts3d[parts3d.length-1];
+  bobPart.anchorObj=ballMesh; /* 锚点取摆球网格原点 = 球心，引线终点即球心投影 */
   defPart("arc","摆角 θ₀","金色轨迹连接两个极限位置。摆角越小，周期越接近小角度近似值。","inner",[1.9,2.0,0],function(g){arcGroup=g});
   return{cam:{pos:[4.8,3.4,8.6],target:[0,2.3,0]},update:function(p,t){
     var mk=[p.L,p.ang,p.g].join(",");
@@ -1180,7 +1211,7 @@ pendulum:function(){
     ballMesh.position.set(bx,by,0);ballMesh.rotation.z=th;
     partById("string").anchor.set(bx*.52,4.5+(by-4.5)*.52,0);
     partById("arc").anchor.set(len*Math.sin(p.ang*Math.PI/180),4.5-len*Math.cos(p.ang*Math.PI/180),0);
-    bobPart.anchor.set(bx,by+0.72,0);
+    bobPart.anchor.set(bx,by,0);
     var k=p.L+","+p.ang;
     if(k!==key){key=k;
       clearDynamic(arcGroup);
