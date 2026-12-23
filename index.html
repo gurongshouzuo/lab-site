@@ -1248,7 +1248,7 @@ html body.glass.unified[data-site="shijuan"][data-site] > header:first-of-type n
   <section id="home">
     <div class="hero uniHero">
       <svg class="labArt" viewBox="0 0 440 280" aria-hidden="true"><defs><radialGradient id="planet" cx=".24" cy=".17" r=".88"><stop stop-color="#abfff5"/><stop offset=".52" stop-color="#5398ff"/><stop offset="1" stop-color="#17389d"/></radialGradient><radialGradient id="sun" cx=".3" cy=".25" r=".8"><stop stop-color="#fffde1"/><stop offset="1" stop-color="#ffb333"/></radialGradient></defs><circle cx="12" cy="5" r="0.5" fill="#a9e5ff" opacity=".7"/><circle cx="125" cy="72" r="1.15" fill="#a9e5ff" opacity=".7"/><circle cx="238" cy="139" r="1.8" fill="#a9e5ff" opacity=".7"/><circle cx="351" cy="206" r="0.5" fill="#a9e5ff" opacity=".7"/><circle cx="47" cy="22" r="1.15" fill="#a9e5ff" opacity=".7"/><circle cx="160" cy="89" r="1.8" fill="#a9e5ff" opacity=".7"/><circle cx="273" cy="156" r="0.5" fill="#a9e5ff" opacity=".7"/><circle cx="386" cy="223" r="1.15" fill="#a9e5ff" opacity=".7"/><circle cx="82" cy="39" r="1.8" fill="#a9e5ff" opacity=".7"/><circle cx="195" cy="106" r="0.5" fill="#a9e5ff" opacity=".7"/><circle cx="308" cy="173" r="1.15" fill="#a9e5ff" opacity=".7"/><circle cx="421" cy="240" r="1.8" fill="#a9e5ff" opacity=".7"/><circle cx="117" cy="56" r="0.5" fill="#a9e5ff" opacity=".7"/><circle cx="230" cy="123" r="1.15" fill="#a9e5ff" opacity=".7"/><circle cx="343" cy="190" r="1.8" fill="#a9e5ff" opacity=".7"/><circle cx="39" cy="6" r="0.5" fill="#a9e5ff" opacity=".7"/><circle cx="152" cy="73" r="1.15" fill="#a9e5ff" opacity=".7"/><circle cx="265" cy="140" r="1.8" fill="#a9e5ff" opacity=".7"/><circle cx="378" cy="207" r="0.5" fill="#a9e5ff" opacity=".7"/><circle cx="74" cy="23" r="1.15" fill="#a9e5ff" opacity=".7"/><circle cx="187" cy="90" r="1.8" fill="#a9e5ff" opacity=".7"/><circle cx="300" cy="157" r="0.5" fill="#a9e5ff" opacity=".7"/><circle cx="413" cy="224" r="1.15" fill="#a9e5ff" opacity=".7"/><circle cx="109" cy="40" r="1.8" fill="#a9e5ff" opacity=".7"/><circle cx="222" cy="107" r="0.5" fill="#a9e5ff" opacity=".7"/><circle cx="335" cy="174" r="1.15" fill="#a9e5ff" opacity=".7"/><circle cx="31" cy="241" r="1.8" fill="#a9e5ff" opacity=".7"/><circle cx="144" cy="57" r="0.5" fill="#a9e5ff" opacity=".7"/><circle cx="257" cy="124" r="1.15" fill="#a9e5ff" opacity=".7"/><circle cx="370" cy="191" r="1.8" fill="#a9e5ff" opacity=".7"/><circle cx="66" cy="7" r="0.5" fill="#a9e5ff" opacity=".7"/><g transform="translate(220 140) rotate(0)"><g fill="none" stroke="#b1e3ff" stroke-opacity=".28"><ellipse rx="194" ry="108" stroke-dasharray="4 7"/><ellipse rx="163" ry="32"/><circle r="126"/></g><path d="M-130 -90H130M0 -88V98M-140 56Q0 177 140 56" stroke="#bde9ff" stroke-width="2" fill="none" stroke-dasharray="6 5"/><g opacity="0.2" transform="translate(0 -90) rotate(-43)"><path d="M0 0V190" stroke="#d7faff" stroke-width="3"/><circle cy="190" r="27" fill="url(#sun)"/></g><g opacity="0.3" transform="translate(0 -90) rotate(-21)"><path d="M0 0V190" stroke="#d7faff" stroke-width="3"/><circle cy="190" r="27" fill="url(#sun)"/></g><g opacity="0.4" transform="translate(0 -90) rotate(0)"><path d="M0 0V190" stroke="#d7faff" stroke-width="3"/><circle cy="190" r="27" fill="url(#sun)"/></g><g opacity="0.6" transform="translate(0 -90) rotate(21)"><path d="M0 0V190" stroke="#d7faff" stroke-width="3"/><circle cy="190" r="27" fill="url(#sun)"/></g><g opacity="1" transform="translate(0 -90) rotate(43)"><path d="M0 0V190" stroke="#d7faff" stroke-width="3"/><circle cy="190" r="27" fill="url(#sun)"/></g><circle cy="-90" r="11" fill="#e9fcff"/></g></svg><p class="labEyebrow">HIGH SCHOOL　 /　高中实验台</p><button type="button" id="uniToggle" aria-haspopup="dialog" aria-label="切换站点，当前高中实验台"><b>07</b>高中实验台<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6l5 5 5-5"/></svg></button><h1>动手做个 3D 实验。</h1>
-      <p>选择实验，旋转模型，调节变量，对比两组读数。</p>
+      <p>旋转模型，调整参数，对比读数。</p>
       <div class="fast"><button onclick="openExp('pendulum')">从单摆开始 →</button><button onclick="openExp('lens')">观察凸透镜</button></div><div class="stats">
         <div class="stat"><b>16</b><span>互动实验</span></div>
         <div class="stat"><b>4</b><span>学科</span></div>
@@ -1540,12 +1540,13 @@ if(reducedMotion)autoRotOn=false;
 
 function M(color,rough,metal,extra){
   var o={color:color,roughness:rough==null?0.55:rough,metalness:metal||0,envMapIntensity:0.55};
+  if(o.metalness>0.5)o.envMapIntensity=0.92;
   if(extra)for(var k in extra)o[k]=extra[k];
   return new THREE.MeshStandardMaterial(o);
 }
 function glassMat(color,opacity){
   return new THREE.MeshPhysicalMaterial({color:color,transparent:true,opacity:opacity==null?0.28:opacity,
-    roughness:0.08,metalness:0,clearcoat:1,clearcoatRoughness:0.12,side:THREE.DoubleSide,
+    ior:1.5,roughness:0.065,metalness:0,clearcoat:0.36,clearcoatRoughness:0.12,side:THREE.DoubleSide,
     depthWrite:false,envMapIntensity:1.1});
 }
 function glowMat(color,intensity){
@@ -1791,6 +1792,11 @@ function buildScene3D(exp){
   scene3d.fog=new THREE.Fog(0x0d2447,24,46);
   if(!studioLight){
     const pmrem=new THREE.PMREMGenerator(renderer3d),room=new THREE.RoomEnvironment();
+    for(const [x,y,z,w,h,power,tint] of [[-3,1,2,0.55,3,4,0xfff6ec],[3,2,-2,1.6,2.8,2.5,0xe1f0ff]]){
+      const panel=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+        new THREE.MeshBasicMaterial({color:new THREE.Color(tint).multiplyScalar(power),side:THREE.DoubleSide}));
+      panel.position.set(x,y,z);panel.lookAt(0,0,0);room.add(panel);
+    }
     studioLight=pmrem.fromScene(room,0.04);room.dispose?.();pmrem.dispose();
   }
   scene3d.environment=studioLight.texture;
@@ -1899,6 +1905,19 @@ function render3D(p,t,dt){
     if(autoRotOn&&!selectedId&&!interiorMode&&performance.now()-lastInteract>2600)
       controls3d.autoRotate=true;
     controls3d.update();
+  }
+  {
+    const r=renderer3d,now=performance.now(),q=r.dxQuality||(r.dxQuality={last:now,ms:0,n:0,fast:0});
+    const dtFrame=now-q.last;q.last=now;
+    if(dtFrame>0&&dtFrame<250){q.ms+=dtFrame;q.n++}
+    if(q.n>=50){
+      const avg=q.ms/q.n,ratio=r.getPixelRatio();
+      q.fast=avg<19?q.fast+1:0;
+      const limit=Math.min(devicePixelRatio||1,2,Math.sqrt(2200000/Math.max(1,r.domElement.clientWidth*r.domElement.clientHeight)));
+      const target=Math.min(limit,avg>32?Math.max(0.85,ratio-0.2):q.fast>=2?ratio+0.15:ratio);
+      if(Math.abs(target-ratio)>0.04){r.setPixelRatio(target);q.fast=0}
+      q.ms=q.n=0;
+    }
   }
   renderer3d.render(scene3d,camera3d);
   updateLabels();
@@ -4039,5 +4058,32 @@ if(s==='net')fold(document.querySelector('.layer-card'),'TCP/IP 四层速查');
 if(s==='onebox'){const why=document.querySelector('.why');if(why){const section=why.closest('section');fold(section,'关于工具箱与本地文件隐私')}}
 if(s==='sim'){const trails=document.getElementById('trails');const title=document.querySelector('.trailTitle');if(trails&&title){const d=document.createElement('details');d.className='au-fold';const sum=document.createElement('summary');sum.textContent='按主题连续探索';title.before(d);d.append(sum,title,trails);title.style.display='none';}}
 if(s==='word'){const nav=document.getElementById('cats');if(nav){let label=document.createElement('span');label.className='au-work-label';label.textContent='01  选择词书';nav.before(label)}const modes=document.getElementById('modes');if(modes){let label=document.createElement('span');label.className='au-work-label';label.textContent='02  选择练习方式';modes.before(label)}}
-})();</script></body>
+})();</script><style id="dx-layout">
+html body.glass.unified[data-site] #uniToggle>b:first-child,
+html body.glass.unified[data-site] .uniHero :is(.labcode,.stamp,.kicker,.hero-meta),
+html body.glass.unified[data-site] .s-core-nav,
+html body.glass.unified[data-site] .au-ops-fold,
+html body.glass.unified[data-site] #dx-ops-20261216{display:none!important}
+html body.glass.unified[data-site] #uniToggle{min-height:40px!important}
+html body.glass.unified[data-site] #site-policy{margin:0 auto!important;padding:12px!important}
+html body.glass.unified[data-site] .uniHero.uniHero{margin-block:16px 20px!important;min-height:0!important}
+html body.glass.unified[data-site] .uniHero h1{margin-block:12px!important}
+
+html body.glass.glass{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif!important;-webkit-font-smoothing:antialiased}
+html body.glass :is(a,button,input):focus-visible{outline:3px solid #0071e3!important;outline-offset:3px}
+html body.glass:is(.mainpage,.light,.dark).glass{--paper:#f5f5f7;--panel:#fff;--ink:#1d1d1f;--muted:#595960;--blue:#0066cc}
+html body.glass.dark.dark{--paper:#000;--panel:#1c1c1e;--ink:#f5f5f7;--muted:#c7c7cc;--blue:#79baff}
+html body.glass.glass:is(.mainpage,.unified)[class]{background:var(--paper)!important}
+html body.glass.glass[class] .topbar.topbar,html body.glass.glass[class] .uniHero.uniHero{
+background:var(--panel)!important;border:0!important;box-shadow:none!important;color:var(--ink)!important}
+html body.glass.glass[class] .topbar.topbar{background:color-mix(in srgb,var(--panel) 84%,transparent)!important;backdrop-filter:blur(20px) saturate(160%)!important;box-shadow:0 1px 0 #8882!important}
+html body.glass.glass[class] .uniHero.uniHero{border-radius:24px!important;margin-block:24px 32px!important}
+html body.glass.glass[class] :is(.uniHero,h1,.topbar)::before,html body.glass.glass[class] .uniHero::after{background:none!important}
+html body.glass.glass[class] :is(.uniHero,#homeHero) h1{background:none!important;color:var(--ink)!important;-webkit-text-fill-color:currentColor!important;letter-spacing:-.035em!important;font-weight:700!important;line-height:1.15!important;text-shadow:none!important}
+html body.glass.glass[class] :is(.uniHero .claim,#homeHero p){color:var(--muted)!important;line-height:1.55!important}
+html body.glass.glass[class] :is(.topbar,.uniHero) .btn.btn-gold,html body.mainpage #homeHero #searchBox #findGo{background:#0071e3!important;color:white!important;box-shadow:none!important;border:0!important;border-radius:999px!important}
+@media(max-width:600px){html body.glass.glass[class] .uniHero.uniHero{border-radius:18px!important;margin-block:16px 24px!important}
+html body.glass.glass[class] :is(.uniHero,#homeHero) input{font-size:16px!important}}
+@media(prefers-reduced-motion:reduce){.topbar *,.uniHero *,#deck *{transition:none!important;animation:none!important}}
+</style></body>
 </html>
